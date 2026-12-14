@@ -16,6 +16,12 @@ const dbConfig = {
     multipleStatements: true
 };
 
+// Las bases en la nube suelen exigir TLS. DB_CA: certificado del proveedor, si usa uno propio
+if (process.env.DB_SSL === 'true') {
+    dbConfig.ssl = { minVersion: 'TLSv1.2', rejectUnauthorized: true };
+    if (process.env.DB_CA) dbConfig.ssl.ca = process.env.DB_CA;
+}
+
 const pool = mysql.createPool(dbConfig);
 
 // Verificar la conexion al iniciar
