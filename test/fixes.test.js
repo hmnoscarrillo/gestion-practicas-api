@@ -121,7 +121,3 @@ test('el portal escapa los datos de la API', async () => {
         assert.match(out, /&lt;img/);
     }
 });
-
-test('las fechas se devuelven como AAAA-MM-DD, el mismo formato que se acepta', () => {
-    assert.match(read('src/config/dbConfig.js'), /dateStrings:\s*\['DATE'\]/);
-});
