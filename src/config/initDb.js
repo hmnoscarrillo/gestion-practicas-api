@@ -56,3 +56,8 @@ function initializeDatabase(callback) {
 }
 
 module.exports = initializeDatabase;
+
+// `npm run init-db`: crea las tablas en la base configurada, sin arrancar el servidor
+if (require.main === module) {
+    initializeDatabase((err) => db.end(() => process.exit(err ? 1 : 0)));
+}

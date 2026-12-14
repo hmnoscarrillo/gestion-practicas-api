@@ -104,7 +104,7 @@ test('el portal escapa los datos de la API', async () => {
         fetch: async () => ({ json: async () => ({ success: true, data: [row] }) })
     };
     vm.createContext(context);
-    vm.runInContext(read('public/index.html').match(/<script>([\s\S]*)<\/script>/)[1], context);
+    vm.runInContext(read('portal/index.html').match(/<script>([\s\S]*)<\/script>/)[1], context);
 
     context.renderSesiones([row]);
     const outputs = [elements.sesionesBody.rows[0].innerHTML];
