@@ -1,5 +1,23 @@
 const Sesion = require('../models/sesionModel');
 
+// Ejecuta `guardar` solo si la historia es del paciente y no se cruza el horario
+function siEsCoherente(data, excluirId, res, guardar) {
+    Sesion.comprobar(data, excluirId, (err, info) => {
+        if (err) {
+            return res.status(500).json({ success: false, message: 'Error al comprobar la sesión', error: err.message });
+        }
+        // Si la historia no existe, lo rechaza la llave foranea al guardar
+        if (info.paciente_historia && info.paciente_historia !== Number(data.id_paciente)) {
+            return res.status(400).json({ success: false, message: 'La historia clínica no pertenece a ese paciente.' });
+        }
+        const ocupaHorario = !['Cancelada', 'Reprogramada'].includes(data.estado_sesion);
+        if (ocupaHorario && info.solapada) {
+            return res.status(409).json({ success: false, message: 'Conflicto: el fisioterapeuta o el paciente ya tiene una sesión en ese horario.' });
+        }
+        guardar();
+    });
+}
+
 const sesionController = {
     getSesiones: (req, res) => {
         Sesion.getAll((err, rows) => {
@@ -33,7 +51,7 @@ const sesionController = {
             });
         }
 
-        Sesion.create(req.body, (err, result) => {
+        siEsCoherente(req.body, 0, res, () => Sesion.create(req.body, (err, result) => {
             if (err) {
                 if (err.code === 'ER_DUP_ENTRY') {
                     return res.status(409).json({
@@ -56,7 +74,7 @@ const sesionController = {
                 message: 'Sesión de fisioterapia registrada exitosamente',
                 data: result
             });
-        });
+        }));
     },
 
     updateSesion: (req, res) => {
@@ -78,7 +96,8 @@ const sesionController = {
                 return res.status(404).json({ success: false, message: `No se puede actualizar: sesión con ID ${id} no encontrada` });
             }
 
-            Sesion.update(id, req.body, (err) => {
+            const data = { ...existing, ...req.body };
+            siEsCoherente(data, id, res, () => Sesion.update(id, data, (err) => {
                 if (err) {
                     if (err.code === 'ER_DUP_ENTRY') {
                         return res.status(409).json({ success: false, message: 'Conflicto: Código de sesión duplicado', error: err.message });
@@ -93,7 +112,7 @@ const sesionController = {
                     message: `Sesión de fisioterapia con ID ${id} actualizada exitosamente`,
                     data: { id_sesion: Number(id), ...req.body }
                 });
-            });
+            }));
         });
     },
 

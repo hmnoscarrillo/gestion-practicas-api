@@ -78,7 +78,7 @@ const historiaController = {
                 return res.status(404).json({ success: false, message: `No se puede actualizar: historia clínica con ID ${id} no encontrada` });
             }
 
-            Historia.update(id, req.body, (err) => {
+            Historia.update(id, { ...existing, ...req.body }, (err) => {
                 if (err) {
                     if (err.code === 'ER_DUP_ENTRY') {
                         return res.status(409).json({ success: false, message: 'Conflicto: Número de expediente duplicado', error: err.message });

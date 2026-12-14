@@ -71,7 +71,7 @@ const fisioterapeutaController = {
                 return res.status(404).json({ success: false, message: `No se puede actualizar: fisioterapeuta con ID ${id} no encontrado` });
             }
 
-            Fisioterapeuta.update(id, req.body, (err) => {
+            Fisioterapeuta.update(id, { ...existing, ...req.body }, (err) => {
                 if (err) {
                     if (err.code === 'ER_DUP_ENTRY') {
                         return res.status(409).json({ success: false, message: 'Conflicto: Tarjeta profesional o email duplicado', error: err.message });

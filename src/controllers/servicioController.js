@@ -71,7 +71,7 @@ const servicioController = {
                 return res.status(404).json({ success: false, message: `No se puede actualizar: servicio con ID ${id} no encontrado` });
             }
 
-            Servicio.update(id, req.body, (err) => {
+            Servicio.update(id, { ...existing, ...req.body }, (err) => {
                 if (err) {
                     if (err.code === 'ER_DUP_ENTRY') {
                         return res.status(409).json({ success: false, message: 'Conflicto: Código de servicio duplicado', error: err.message });
