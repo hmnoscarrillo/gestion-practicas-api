@@ -7,7 +7,7 @@ function initializeDatabase(callback) {
     const checkSql = `
         SELECT table_name 
         FROM information_schema.tables 
-        WHERE table_schema = DATABASE() 
+        WHERE table_schema = current_schema() 
           AND table_name IN ('pacientes', 'fisioterapeutas', 'servicios_terapia', 'sedes', 'historias_clinicas', 'sesiones_terapia')
     `;
 
