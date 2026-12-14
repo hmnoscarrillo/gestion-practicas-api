@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 
 // Importar rutas de cada modulo del Centro de Fisioterapia
 const pacienteRoutes = require('./src/routes/pacienteRoutes');
@@ -27,8 +28,9 @@ app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split('
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Portal web. Con sendFile y fuera de public/ funciona igual en local, Railway y Vercel
-app.get('/web', (req, res) => res.sendFile(path.join(__dirname, 'portal', 'index.html')));
+// Portal web. Leido con fs para que el empaquetado de Vercel lo incluya en la funcion
+const portal = fs.readFileSync(path.join(__dirname, 'portal', 'index.html'), 'utf8');
+app.get('/web', (req, res) => res.type('html').send(portal));
 
 // Redireccionar /portal a /web
 app.get('/portal', (req, res) => {
