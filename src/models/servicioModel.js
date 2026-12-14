@@ -23,7 +23,7 @@ const Servicio = {
             data.codigo_servicio,
             data.nombre_servicio,
             data.descripcion,
-            data.duracion_minutos || 45,
+            data.duracion_minutos ?? 45,
             data.costo,
             data.modalidad || 'Presencial',
             data.estado || 'Activo'

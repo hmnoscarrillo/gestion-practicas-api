@@ -69,6 +69,23 @@ c:\taller 3 corte\
 
 ---
 
+## 🔐 Autenticación
+
+Todas las rutas `/api/*` exigen un token, salvo el login:
+
+```
+POST /api/auth/login   { "usuario": "...", "password": "..." }
+Authorization: Bearer <token>
+```
+
+El token dura 8 horas. El usuario `admin` puede todo; el usuario `lector` solo consulta (GET). Define en el servidor (Railway → Variables) `AUTH_SECRET` (mínimo 32 caracteres), `ADMIN_USER`, `ADMIN_PASSWORD` y, si quieres, `LECTOR_USER`, `LECTOR_PASSWORD` y `CORS_ORIGIN` (ver `.env.example`). Sin `AUTH_SECRET` la API responde 503.
+
+En Postman, rellena las variables `admin_user` y `admin_password` de la colección y ejecuta primero **00 - Login**.
+
+Las pruebas se ejecutan con `npm test`.
+
+---
+
 ## 🚀 Endpoints Principales del CRUD
 
 | Módulo | Método | Endpoint | Descripción |

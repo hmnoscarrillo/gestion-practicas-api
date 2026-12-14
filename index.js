@@ -13,12 +13,17 @@ const sesionRoutes = require('./src/routes/sesionRoutes');
 
 // Modulo de inicializacion automatica de BD
 const initDb = require('./src/config/initDb');
+const { login, requireAuth } = require('./src/middleware/auth');
 
 const app = express();
 const port = process.env.PORT || 3000;
 
+// Detras del proxy de Railway, para que req.ip sea la del cliente
+app.set('trust proxy', 1);
+
 // Middlewares globales
-app.use(cors());
+// Sin CORS_ORIGIN solo puede llamar el propio dominio (el portal)
+app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : false }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -62,21 +67,9 @@ app.get('/health', (req, res) => {
     });
 });
 
-// Endpoint de inicializacion de base de datos
-app.all('/api/init-db', (req, res) => {
-    const force = req.query.force === 'true' || req.body.force === true;
-    const runner = force ? initDb.forceReset : initDb;
-
-    runner((err) => {
-        if (err) {
-            return res.status(500).json({ success: false, message: 'Error al inicializar la base de datos de Fisioterapia', error: err.message });
-        }
-        res.status(200).json({ 
-            success: true, 
-            message: 'Base de datos de Centro de Fisioterapia inicializada exitosamente con 6 tablas y 10 registros por tabla.' 
-        });
-    });
-});
+// Login publico; el resto de /api exige token
+app.post('/api/auth/login', login);
+app.use('/api', requireAuth);
 
 // Registrar rutas de la API segun la arquitectura del docente
 app.use('/api/pacientes', pacienteRoutes);
@@ -96,11 +89,12 @@ app.use((req, res) => {
 
 // Manejador global de errores (500)
 app.use((err, req, res, next) => {
-    console.error('Error no controlado en la aplicacion:', err.stack);
-    res.status(500).json({
+    // Errores del cliente (p. ej. JSON mal formado) conservan su codigo 4xx
+    const status = err.status || 500;
+    if (status >= 500) console.error('Error no controlado en la aplicacion:', err.stack);
+    res.status(status).json({
         success: false,
-        message: 'Ocurrio un error interno en el servidor.',
-        error: process.env.NODE_ENV === 'production' ? err.message : err.stack
+        message: status < 500 ? 'La peticion no es valida.' : 'Ocurrio un error interno en el servidor.'
     });
 });
 

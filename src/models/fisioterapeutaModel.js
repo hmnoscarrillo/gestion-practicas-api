@@ -26,7 +26,7 @@ const Fisioterapeuta = {
             data.especialidad,
             data.telefono,
             data.email,
-            data.anios_experiencia || 1,
+            data.anios_experiencia ?? 1,
             data.estado || 'Activo'
         ];
         db.query(query, values, (err, result) => {

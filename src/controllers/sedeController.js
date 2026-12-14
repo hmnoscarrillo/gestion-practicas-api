@@ -71,7 +71,7 @@ const sedeController = {
                 return res.status(404).json({ success: false, message: `No se puede actualizar: sede con ID ${id} no encontrada` });
             }
 
-            Sede.update(id, req.body, (err) => {
+            Sede.update(id, { ...existing, ...req.body }, (err) => {
                 if (err) {
                     if (err.code === 'ER_DUP_ENTRY') {
                         return res.status(409).json({ success: false, message: 'Conflicto: Código de sede duplicado', error: err.message });

@@ -442,6 +442,14 @@
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
+
+        .login-dialog { border: none; border-radius: 16px; padding: 2rem; width: min(360px, 92vw); margin: auto; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
+        .login-dialog::backdrop { background: rgba(15, 23, 42, 0.65); }
+        .login-dialog h2 { margin-bottom: 1rem; font-size: 1.2rem; }
+        .login-dialog label { display: block; margin-bottom: 0.75rem; font-size: 0.9rem; font-weight: 600; }
+        .login-dialog input { display: block; width: 100%; margin-top: 0.25rem; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+        .login-dialog .btn-refresh { width: 100%; justify-content: center; }
+        .login-error { color: #b91c1c; font-size: 0.85rem; min-height: 1.2rem; margin-bottom: 0.5rem; }
     </style>
 </head>
 <body>
@@ -462,6 +470,7 @@
                 <i class="fa-solid fa-cloud-arrow-up"></i>
                 <span>API en Railway & MySQL en la Nube</span>
             </div>
+            <button type="button" class="btn-refresh" onclick="logout()">Cerrar sesión</button>
         </div>
     </header>
 
@@ -585,16 +594,76 @@
         <p>Desarrollado con Arquitectura MVC (Node.js + Express) & MySQL Relacional en Railway</p>
     </footer>
 
+    <dialog id="loginDialog" class="login-dialog" aria-labelledby="loginTitle" oncancel="event.preventDefault()">
+        <form onsubmit="login(event)">
+            <h2 id="loginTitle">Iniciar sesión</h2>
+            <label>Usuario <input id="loginUser" autocomplete="username" required></label>
+            <label>Contraseña <input id="loginPass" type="password" autocomplete="current-password" required></label>
+            <p id="loginError" class="login-error" role="alert"></p>
+            <button type="submit" class="btn-refresh">Entrar</button>
+        </form>
+    </dialog>
+
     <script>
         // API Base URL relativa al servidor
         const API_BASE = window.location.origin;
         let allSesiones = [];
         let currentStatusFilter = 'all';
 
+        // Plantilla que escapa todo lo interpolado (evita XSS con datos de la API)
+        const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        const html = (strings, ...values) => String.raw({ raw: strings }, ...values.map(v => String(v).replace(/[&<>"']/g, c => ESCAPES[c])));
+
         // Cargar datos iniciales
         document.addEventListener('DOMContentLoaded', () => {
-            fetchSesiones();
+            if (sessionStorage.getItem('token')) fetchSesiones();
+            else showLogin();
         });
+
+        function showLogin() {
+            const dialog = document.getElementById('loginDialog');
+            if (!dialog.open) dialog.showModal();
+        }
+
+        async function login(e) {
+            e.preventDefault();
+            const error = document.getElementById('loginError');
+            error.textContent = '';
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        usuario: document.getElementById('loginUser').value,
+                        password: document.getElementById('loginPass').value
+                    })
+                });
+                const data = await res.json();
+                if (!data.success) { error.textContent = data.message; return; }
+                sessionStorage.setItem('token', data.token);
+                location.reload();
+            } catch (err) {
+                error.textContent = 'No se pudo conectar con la API.';
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('token');
+            location.reload();
+        }
+
+        // fetch con el token; si la sesion no vale, pide login de nuevo
+        async function apiFetch(path) {
+            const res = await fetch(`${API_BASE}${path}`, {
+                headers: { Authorization: `Bearer ${sessionStorage.getItem('token')}` }
+            });
+            if (res.status === 401) {
+                sessionStorage.removeItem('token');
+                showLogin();
+                throw new Error('Tu sesión ha caducado.');
+            }
+            return res;
+        }
 
         // Cambiar entre pestañas
         function switchTab(tabName) {
@@ -622,7 +691,7 @@
             tbody.innerHTML = `<tr><td colspan="8"><div class="loading-state"><div class="spinner"></div><p>Consultando API REST...</p></div></td></tr>`;
 
             try {
-                const res = await fetch(`${API_BASE}/api/sesiones/getSesiones`);
+                const res = await apiFetch('/api/sesiones/getSesiones');
                 const data = await res.json();
 
                 if (data.success && Array.isArray(data.data)) {
@@ -633,7 +702,7 @@
                     tbody.innerHTML = `<tr><td colspan="8"><div class="error-state">No se pudieron cargar las sesiones.</div></td></tr>`;
                 }
             } catch (err) {
-                tbody.innerHTML = `<tr><td colspan="8"><div class="error-state"><i class="fa-solid fa-triangle-exclamation"></i> Error al conectar con la API: ${err.message}</div></td></tr>`;
+                tbody.innerHTML = html`<tr><td colspan="8"><div class="error-state"><i class="fa-solid fa-triangle-exclamation"></i> Error al conectar con la API: ${err.message}</div></td></tr>`;
             }
         }
 
@@ -656,7 +725,7 @@
                 if (s.escala_dolor_eva >= 4 && s.escala_dolor_eva <= 6) evaClass = 'eva-mid';
                 if (s.escala_dolor_eva >= 7) evaClass = 'eva-high';
 
-                tr.innerHTML = `
+                tr.innerHTML = html`
                     <td><strong>${s.codigo_sesion}</strong><br><small style="color: #64748b;">Sesión #${s.numero_sesion}</small></td>
                     <td>
                         <strong>${s.paciente_nombre}</strong><br>
@@ -718,10 +787,10 @@
             const container = document.getElementById('view-fisioterapeutas');
             container.innerHTML = '<div class="loading-state"><div class="spinner"></div><p>Cargando especialistas...</p></div>';
             try {
-                const res = await fetch(`${API_BASE}/api/fisioterapeutas/getFisioterapeutas`);
+                const res = await apiFetch('/api/fisioterapeutas/getFisioterapeutas');
                 const data = await res.json();
                 if (data.success) {
-                    container.innerHTML = data.data.map(f => `
+                    container.innerHTML = data.data.map(f => html`
                         <div class="item-card">
                             <div class="item-card-header">
                                 <span class="badge badge-realizada"><i class="fa-solid fa-certificate"></i> ${f.tarjeta_profesional}</span>
@@ -738,7 +807,7 @@
                     `).join('');
                 }
             } catch (err) {
-                container.innerHTML = `<div class="error-state">Error: ${err.message}</div>`;
+                container.innerHTML = html`<div class="error-state">Error: ${err.message}</div>`;
             }
         }
 
@@ -747,10 +816,10 @@
             const container = document.getElementById('view-servicios');
             container.innerHTML = '<div class="loading-state"><div class="spinner"></div><p>Cargando catálogo...</p></div>';
             try {
-                const res = await fetch(`${API_BASE}/api/servicios/getServicios`);
+                const res = await apiFetch('/api/servicios/getServicios');
                 const data = await res.json();
                 if (data.success) {
-                    container.innerHTML = data.data.map(s => `
+                    container.innerHTML = data.data.map(s => html`
                         <div class="item-card">
                             <div class="item-card-header">
                                 <span class="badge badge-programada">${s.codigo_servicio}</span>
@@ -766,7 +835,7 @@
                     `).join('');
                 }
             } catch (err) {
-                container.innerHTML = `<div class="error-state">Error: ${err.message}</div>`;
+                container.innerHTML = html`<div class="error-state">Error: ${err.message}</div>`;
             }
         }
 
@@ -775,10 +844,10 @@
             const container = document.getElementById('view-sedes');
             container.innerHTML = '<div class="loading-state"><div class="spinner"></div><p>Cargando sedes...</p></div>';
             try {
-                const res = await fetch(`${API_BASE}/api/sedes/getSedes`);
+                const res = await apiFetch('/api/sedes/getSedes');
                 const data = await res.json();
                 if (data.success) {
-                    container.innerHTML = data.data.map(sd => `
+                    container.innerHTML = data.data.map(sd => html`
                         <div class="item-card">
                             <div class="item-card-header">
                                 <span class="badge badge-programada">${sd.codigo_sede}</span>
@@ -794,7 +863,7 @@
                     `).join('');
                 }
             } catch (err) {
-                container.innerHTML = `<div class="error-state">Error: ${err.message}</div>`;
+                container.innerHTML = html`<div class="error-state">Error: ${err.message}</div>`;
             }
         }
 
@@ -803,10 +872,10 @@
             const container = document.getElementById('view-historias');
             container.innerHTML = '<div class="loading-state"><div class="spinner"></div><p>Cargando expedientes...</p></div>';
             try {
-                const res = await fetch(`${API_BASE}/api/historias/getHistorias`);
+                const res = await apiFetch('/api/historias/getHistorias');
                 const data = await res.json();
                 if (data.success) {
-                    container.innerHTML = data.data.map(h => `
+                    container.innerHTML = data.data.map(h => html`
                         <div class="item-card">
                             <div class="item-card-header">
                                 <span class="badge badge-programada">${h.numero_expediente}</span>
@@ -823,7 +892,7 @@
                     `).join('');
                 }
             } catch (err) {
-                container.innerHTML = `<div class="error-state">Error: ${err.message}</div>`;
+                container.innerHTML = html`<div class="error-state">Error: ${err.message}</div>`;
             }
         }
     </script>
