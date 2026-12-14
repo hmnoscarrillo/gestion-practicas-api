@@ -1,37 +1,37 @@
 require('dotenv').config();
-const mysql = require('mysql2');
+const { Pool, types } = require('pg');
 
-// Parametros de conexion con fallback a variables nativas de Railway
-const dbConfig = {
-    host: process.env.DB_HOST || process.env.MYSQLHOST || 'localhost',
-    user: process.env.DB_USER || process.env.MYSQLUSER || 'root',
-    password: process.env.DB_PASSWORD || process.env.MYSQLPASSWORD || '',
-    database: process.env.DB_NAME || process.env.MYSQLDATABASE || 'railway',
-    port: Number(process.env.DB_PORT || process.env.MYSQLPORT || 3306),
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0,
-    // Las columnas DATE viajan como 'AAAA-MM-DD', sin hora ni zona horaria
-    dateStrings: ['DATE'],
-    multipleStatements: true
-};
+// Las columnas DATE viajan como 'AAAA-MM-DD', sin hora ni zona horaria
+types.setTypeParser(1082, (valor) => valor);
 
-// Las bases en la nube suelen exigir TLS. DB_CA: certificado del proveedor, si usa uno propio
-if (process.env.DB_SSL === 'true') {
-    dbConfig.ssl = { minVersion: 'TLSv1.2', rejectUnauthorized: true };
-    if (process.env.DB_CA) dbConfig.ssl.ca = process.env.DB_CA;
+// DATABASE_URL (la da Neon, con TLS incluido). Sin ella, pg usa PGHOST, PGUSER, PGPASSWORD, etc.
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+
+// Modelos y controladores usan `?`, `insertId` y los códigos ER_*: aquí se traducen
+function traducirError(err, sql) {
+    if (err.code === '23505') err.code = 'ER_DUP_ENTRY';
+    if (err.code === '23001') err.code = 'ER_ROW_IS_REFERENCED_2'; // ON DELETE RESTRICT en PostgreSQL 18
+    if (err.code === '23503') err.code = /^\s*DELETE/i.test(sql) ? 'ER_ROW_IS_REFERENCED_2' : 'ER_NO_REFERENCED_ROW_2';
+    return err;
 }
 
-const pool = mysql.createPool(dbConfig);
+function query(sql, values, callback) {
+    if (typeof values === 'function') [callback, values] = [values, undefined];
+    let n = 0;
+    let text = values ? sql.replace(/\?/g, () => `$${++n}`) : sql;
+    const esInsert = values && /^\s*INSERT/i.test(text);
+    if (esInsert) text += ' RETURNING *';
 
-// Verificar la conexion al iniciar
-pool.getConnection((err, connection) => {
-    if (err) {
-        console.error('Error al conectar a la base de datos MySQL:', err.message);
-    } else {
-        console.log(`Conexion a MySQL exitosa en [${dbConfig.host}:${dbConfig.port}] Base de datos: [${dbConfig.database}]`);
-        connection.release();
-    }
-});
+    pool.query(text, values, (err, result) => {
+        if (err) {
+            // Un id de ruta que no es un número válido no encuentra nada
+            if (/^\s*SELECT/i.test(sql) && ['22P02', '22003'].includes(err.code)) return callback(null, []);
+            return callback(traducirError(err, sql));
+        }
+        if (result.command === 'SELECT') return callback(null, result.rows);
+        // La clave primaria es la primera columna de cada tabla
+        callback(null, { insertId: esInsert ? Object.values(result.rows[0])[0] : undefined, affectedRows: result.rowCount });
+    });
+}
 
-module.exports = pool;
+module.exports = { query, end: (callback) => pool.end(callback) };
