@@ -42,7 +42,7 @@ const Historia = {
             data.diagnostico_cie,
             data.motivo_consulta,
             data.antecedentes_medicos,
-            data.total_sesiones_prescritas || 10,
+            data.total_sesiones_prescritas ?? 10,
             data.estado || 'En Tratamiento'
         ];
         db.query(query, values, (err, result) => {

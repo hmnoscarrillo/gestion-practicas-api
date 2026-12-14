@@ -25,7 +25,7 @@ const Sede = {
             data.ciudad,
             data.direccion,
             data.telefono,
-            data.capacidad_boxes || 6,
+            data.capacidad_boxes ?? 6,
             data.estado || 'Operativa'
         ];
         db.query(query, values, (err, result) => {

@@ -88,6 +88,29 @@ const Sesion = {
         });
     },
 
+    // Datos para validar una sesion: paciente dueño de la historia y cruces de horario
+    // shortcut: consulta y escritura no son atomicas; usar transaccion si hay mucha concurrencia
+    comprobar: (data, excluirId, callback) => {
+        const query = `
+            SELECT
+                (SELECT id_paciente FROM historias_clinicas WHERE id_historia = ?) AS paciente_historia,
+                EXISTS(
+                    SELECT 1 FROM sesiones_terapia
+                    WHERE id_sesion <> ? AND fecha_sesion = ? AND (id_fisioterapeuta = ? OR id_paciente = ?)
+                      AND estado_sesion NOT IN ('Cancelada', 'Reprogramada')
+                      AND hora_inicio < ? AND hora_fin > ?
+                ) AS solapada
+        `;
+        const values = [
+            data.id_historia, excluirId, data.fecha_sesion, data.id_fisioterapeuta, data.id_paciente,
+            data.hora_fin, data.hora_inicio
+        ];
+        db.query(query, values, (err, rows) => {
+            if (err) return callback(err);
+            callback(null, rows[0]);
+        });
+    },
+
     create: (data, callback) => {
         const query = `
             INSERT INTO sesiones_terapia (
@@ -105,8 +128,8 @@ const Sesion = {
             data.fecha_sesion,
             data.hora_inicio,
             data.hora_fin,
-            data.numero_sesion || 1,
-            data.escala_dolor_eva || 5,
+            data.numero_sesion ?? 1,
+            data.escala_dolor_eva ?? 5,
             data.observaciones_evolucion || 'Sin observaciones iniciales',
             data.estado_sesion || 'Programada'
         ];
