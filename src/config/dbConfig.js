@@ -11,6 +11,8 @@ const dbConfig = {
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
+    // Las columnas DATE viajan como 'AAAA-MM-DD', sin hora ni zona horaria
+    dateStrings: ['DATE'],
     multipleStatements: true
 };
 

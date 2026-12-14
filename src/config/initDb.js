@@ -24,6 +24,13 @@ function initializeDatabase(callback) {
             return;
         }
 
+        if (rows && rows.length > 0) {
+            const error = new Error(`Base de datos incompleta (${rows.length} de 6 tablas). No se modifica nada; revísala a mano.`);
+            console.error(error.message);
+            if (callback) callback(error);
+            return;
+        }
+
         console.log(`Se detectaron ${rows ? rows.length : 0} de 6 tablas de Fisioterapia. Ejecutando schema.sql para inicializar estructura y 10 registros por tabla...`);
         const schemaPath = path.join(__dirname, '..', '..', 'schema.sql');
         
@@ -48,24 +55,4 @@ function initializeDatabase(callback) {
     });
 }
 
-// Opcion para forzar reinicializacion limpia
-function forceResetDatabase(callback) {
-    const schemaPath = path.join(__dirname, '..', '..', 'schema.sql');
-    if (!fs.existsSync(schemaPath)) {
-        if (callback) callback(new Error('Archivo schema.sql no encontrado'));
-        return;
-    }
-    const sql = fs.readFileSync(schemaPath, 'utf8');
-    db.query(sql, (err) => {
-        if (err) {
-            console.error('Error forzando reinicializacion de base de datos:', err.message);
-            if (callback) callback(err);
-            return;
-        }
-        console.log('Base de datos reinicializada con exito.');
-        if (callback) callback(null);
-    });
-}
-
 module.exports = initializeDatabase;
-module.exports.forceReset = forceResetDatabase;
