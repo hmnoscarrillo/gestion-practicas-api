@@ -43,3 +43,7 @@ test('el portal no depende de public/ ni de express.static', () => {
     assert.ok(!fs.existsSync(path.join(root, 'public')));
     assert.doesNotMatch(fs.readFileSync(path.join(root, 'index.js'), 'utf8'), /express\.static/);
 });
+
+test('el portal se lee con fs, para que Vercel lo incluya en la función', () => {
+    assert.match(fs.readFileSync(path.join(root, 'index.js'), 'utf8'), /fs\.readFileSync\(path\.join\(__dirname, 'portal', 'index\.html'\)/);
+});
