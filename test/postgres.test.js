@@ -76,3 +76,13 @@ test('PostgreSQL 18 avisa de ON DELETE RESTRICT con 23001', async () => {
     const { err } = await pedir(db, 'DELETE FROM t WHERE a = ?', [1]);
     assert.strictEqual(err.code, 'ER_ROW_IS_REFERENCED_2');
 });
+
+test('las claves de texto son únicas sin distinguir mayúsculas, como en MySQL', () => {
+    const esquema = require('fs').readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
+    const unicas = [...esquema.matchAll(/^\s+(\w+) VARCHAR\(\d+\) NOT NULL UNIQUE/gm)].map((m) => m[1]);
+    assert.strictEqual(unicas.length, 8);
+    for (const columna of new Set(unicas)) {
+        const indices = [...esquema.matchAll(new RegExp(`^CREATE UNIQUE INDEX .*\\(LOWER\\(${columna}\\)\\);`, 'gm'))];
+        assert.strictEqual(indices.length, unicas.filter((c) => c === columna).length, columna);
+    }
+});

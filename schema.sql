@@ -121,6 +121,16 @@ CREATE TABLE IF NOT EXISTS sesiones_terapia (
 -- INSERCIÓN DE DATOS: 10 REGISTROS REALES POR CADA TABLA (60 REGISTROS)
 -- ============================================================================
 
+-- Claves de texto únicas sin distinguir mayúsculas (como el cotejamiento de MySQL)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pacientes_cedula ON pacientes (LOWER(cedula));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pacientes_email ON pacientes (LOWER(email));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_fisioterapeutas_tarjeta ON fisioterapeutas (LOWER(tarjeta_profesional));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_fisioterapeutas_email ON fisioterapeutas (LOWER(email));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_servicios_codigo ON servicios_terapia (LOWER(codigo_servicio));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_sedes_codigo ON sedes (LOWER(codigo_sede));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_historias_expediente ON historias_clinicas (LOWER(numero_expediente));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_sesiones_codigo ON sesiones_terapia (LOWER(codigo_sesion));
+
 -- 1. Pacientes (10 registros)
 INSERT INTO pacientes (id_paciente, cedula, nombres, apellidos, telefono, email, fecha_nacimiento, genero, eps, estado) VALUES
 (1, '1098765432', 'Carlos Andrés', 'Gómez Peña', '3104567890', 'carlos.gomez@gmail.com', '1992-04-15', 'M', 'Sura', 'Activo'),
