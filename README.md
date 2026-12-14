@@ -38,7 +38,7 @@ c:\taller 3 corte\
 ├── package.json                # Dependencias (express, mysql2, dotenv, cors)
 ├── schema.sql                  # DDL/DML con 6 tablas y 10 registros por tabla
 ├── Coleccion_Postman_Fisioterapia.json # Colección de pruebas automatizadas
-├── public/
+├── portal/
 │   └── index.html              # Portal Web interactivo en tiempo real
 └── src/
     ├── config/
@@ -83,6 +83,18 @@ El token dura 8 horas. El usuario `admin` puede todo; el usuario `lector` solo c
 En Postman, rellena las variables `admin_user` y `admin_password` de la colección y ejecuta primero **00 - Login**.
 
 Las pruebas se ejecutan con `npm test`.
+
+---
+
+## ▲ Desplegar en Vercel
+
+Vercel no incluye MySQL: crea antes una base compatible en otro proveedor.
+
+1. Importa el repositorio en Vercel (detecta Express solo).
+2. En *Settings → Environment Variables* define `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true`, `AUTH_SECRET`, `ADMIN_USER` y `ADMIN_PASSWORD` (y `DB_CA` si tu proveedor usa certificado propio).
+3. Despliega y abre `/web`. Las tablas se crean solas si la base está vacía; también puedes crearlas con `npm run init-db` usando un `.env` local.
+
+El bloqueo de intentos de login se guarda en memoria, así que cada instancia cuenta por separado.
 
 ---
 

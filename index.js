@@ -27,8 +27,8 @@ app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split('
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Servir portal web interactivo
-app.use('/web', express.static(path.join(__dirname, 'public')));
+// Portal web. Con sendFile y fuera de public/ funciona igual en local, Railway y Vercel
+app.get('/web', (req, res) => res.sendFile(path.join(__dirname, 'portal', 'index.html')));
 
 // Redireccionar /portal a /web
 app.get('/portal', (req, res) => {
