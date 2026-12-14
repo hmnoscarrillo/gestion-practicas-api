@@ -1,6 +1,6 @@
 # Sistema de Gestión Clínica y Terapéutica "FisioSalud" - API REST
 
-API REST construida con **Node.js**, **Express.js** y **MySQL Relacional**, desplegada en la plataforma cloud **Railway**, estructurada bajo la arquitectura MVC del docente (`config`, `models`, `controllers`, `routes`).
+API REST construida con **Node.js**, **Express.js** y **PostgreSQL**, desplegada en la plataforma cloud **Railway**, estructurada bajo la arquitectura MVC del docente (`config`, `models`, `controllers`, `routes`).
 
 ---
 
@@ -8,14 +8,14 @@ API REST construida con **Node.js**, **Express.js** y **MySQL Relacional**, desp
 - **Temática Asignada:** Centro de Fisioterapia y Rehabilitación Integral ("FisioSalud")
 - **Autor:** Iván Carrillo
 - **Asignatura:** Taller Evaluativo 3er Corte (40%)
-- **Base de Datos Cloud:** MySQL en Railway (`trolley.proxy.rlwy.net:19091`)
+- **Base de Datos Cloud:** PostgreSQL en Neon
 - **Despliegue de API:** Railway Cloud Platform
 - **URL Pública de la API:** https://api-gestion-practicas-production.up.railway.app
 - **Portal Web Interactivo:** https://api-gestion-practicas-production.up.railway.app/web/
 
 ---
 
-## 🗄️ Modelo de Base de Datos (MySQL - 3FN)
+## 🗄️ Modelo de Base de Datos (PostgreSQL - 3FN)
 
 El modelo cuenta con **6 tablas relacionadas**, normalizadas en **Tercera Forma Normal (3FN)**, con integridad referencial (`ON UPDATE CASCADE ON DELETE RESTRICT`), claves primarias y restricciones `UNIQUE`:
 
@@ -35,14 +35,14 @@ Cada tabla contiene exactamente **10 registros de prueba clínicos reales y cons
 ```text
 c:\taller 3 corte\
 ├── index.js                    # Punto de entrada de la aplicación Express
-├── package.json                # Dependencias (express, mysql2, dotenv, cors)
+├── package.json                # Dependencias (express, pg, dotenv, cors)
 ├── schema.sql                  # DDL/DML con 6 tablas y 10 registros por tabla
 ├── Coleccion_Postman_Fisioterapia.json # Colección de pruebas automatizadas
 ├── portal/
 │   └── index.html              # Portal Web interactivo en tiempo real
 └── src/
     ├── config/
-    │   ├── dbConfig.js         # Pool de conexiones MySQL con fallback a Railway
+    │   ├── dbConfig.js         # Conexión a PostgreSQL
     │   └── initDb.js           # Auto-inicialización de base de datos
     ├── models/
     │   ├── pacienteModel.js
@@ -88,10 +88,8 @@ Las pruebas se ejecutan con `npm test`.
 
 ## ▲ Desplegar en Vercel
 
-Vercel no incluye MySQL: crea antes una base compatible en otro proveedor.
-
 1. Importa el repositorio en Vercel (detecta Express solo).
-2. En *Settings → Environment Variables* define `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true`, `AUTH_SECRET`, `ADMIN_USER` y `ADMIN_PASSWORD` (y `DB_CA` si tu proveedor usa certificado propio).
+2. En *Settings → Environment Variables* define `DATABASE_URL` (la cadena de conexión de Neon), `AUTH_SECRET`, `ADMIN_USER` y `ADMIN_PASSWORD`.
 3. Despliega y abre `/web`. Las tablas se crean solas si la base está vacía; también puedes crearlas con `npm run init-db` usando un `.env` local.
 
 El bloqueo de intentos de login se guarda en memoria, así que cada instancia cuenta por separado.
